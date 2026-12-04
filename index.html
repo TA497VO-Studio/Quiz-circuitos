@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz: Motores y sistema eléctrico en aeronaves</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1b2333;--mute:#5d6678;--line:#dfe3ec;--acc:#1f4e8c;--acc-ink:#fff;--ok:#1e7a46;--okbg:#e5f5ec;--bad:#b3261e;--badbg:#fdeceb}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--ink:#e8ebf2;--mute:#9aa3b5;--line:#2c3342;--acc:#6ea3ec;--acc-ink:#0d1522;--ok:#59c888;--okbg:#14301f;--bad:#ff8a80;--badbg:#3a1a18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+<style>
+h1{font-size:1.5rem;line-height:1.25;margin:8px 0 6px}
+.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;gap:12px}
+.topic{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;transition:border-color .15s,transform .15s}
+.topic:hover,.topic:focus-visible{border-color:var(--acc);outline:none}
+.topic b{display:block;font-size:1.05rem}
+.topic span.d{color:var(--mute);font-size:.9rem}
+.badge{background:var(--acc);color:var(--acc-ink);border-radius:999px;padding:4px 12px;font-size:.85rem;white-space:nowrap}
+.topic.mix{border-style:dashed}
+.foot{color:var(--mute);font-size:.85rem;margin-top:24px}
+</style>
+<div id="home"></div>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font-size:.9rem;margin-bottom:8px}
+.link{background:none;border:0;color:var(--acc);cursor:pointer;padding:4px 0;font-size:.9rem}
+.bar{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:20px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.qtext{font-size:1.1rem;font-weight:600;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled),.opt:focus-visible{border-color:var(--acc);outline:none}
+.opt .k{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.8rem;color:var(--mute)}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.ok .k{background:var(--ok);border-color:var(--ok);color:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.opt.bad .k{background:var(--bad);border-color:var(--bad);color:var(--badbg)}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px;font-size:.95rem}
+.fb.ok{background:var(--okbg);border:1px solid var(--ok)}
+.fb.bad{background:var(--badbg);border:1px solid var(--bad)}
+.fb b{display:block;margin-bottom:2px}
+.btn{display:inline-block;background:var(--acc);color:var(--acc-ink);border:0;border-radius:12px;padding:12px 20px;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+sub{font-size:.75em}
+</style>
+<div id="quiz" hidden></div>
+
+<style>
+.score{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 16px}
+.score .n{font-size:3rem;font-weight:700;line-height:1;color:var(--acc)}
+.score p{margin:8px 0 0;color:var(--mute)}
+h2{font-size:1.1rem;margin:24px 0 10px}
+.miss{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:.95rem}
+.miss .q{font-weight:600;margin-bottom:4px}
+.miss .a{color:var(--ok)}
+</style>
+<div id="result" hidden></div>
+</div>
+
+<script>
+/* Banco de preguntas. o[0] es la respuesta correcta; las opciones se mezclan en cada intento. */
+const TOPICS = [
+  {id:"ind", name:"Motores trifásicos de inducción", d:"Unidad IV · campo giratorio, deslizamiento, jaula y rotor devanado"},
+  {id:"sin", name:"Motores síncronos", d:"Unidad IV · generador y motor, excitación, arranque"},
+  {id:"mono", name:"Motores monofásicos", d:"Unidad V · fase partida, capacitor, polos sombreados, universal"},
+  {id:"avion", name:"Sistema eléctrico en los aviones", d:"Generadores, barras, relés, TRU, baterías y emergencia"}
+];
+const Q = [
+/* ---------- INDUCCIÓN ---------- */
+{t:"ind",q:"Un motor de inducción de 6 polos se alimenta con 60 Hz. ¿Cuál es su velocidad síncrona?",o:["1200 rpm","600 rpm","1800 rpm","3600 rpm"],e:"n_{s} = 120·f / P = 120·60 / 6 = 1200 rpm."},
+{t:"ind",q:"Un motor con velocidad síncrona de 1800 rpm gira a 1750 rpm. ¿Cuál es su deslizamiento?",o:["2.78 %","0.28 %","5 %","27.8 %"],e:"s = (n_{s} − n) / n_{s} = (1800 − 1750) / 1800 = 0.0278 = 2.78 %."},
+{t:"ind",q:"Con f_{e} = 60 Hz y deslizamiento de 0.03, ¿qué frecuencia tiene la corriente del rotor?",o:["1.8 Hz","60 Hz","30 Hz","0.03 Hz"],e:"f_{r} = s·f_{e} = 0.03 × 60 = 1.8 Hz. Con el rotor detenido (s = 1) sería 60 Hz."},
+{t:"ind",q:"¿Cómo es el campo magnético giratorio de un estator trifásico?",o:["De magnitud constante y gira a la velocidad síncrona","Pulsante y fijo en el espacio","De magnitud variable y gira a la velocidad del rotor","Gira siempre a 60 rpm"],e:"Tres devanados a 120° con corrientes desfasadas 120° dan un campo de magnitud constante (1.5 veces el máximo de una fase) que gira a n_{s} = 120·f / P."},
+{t:"ind",q:"¿Por qué los conductores del rotor jaula de ardilla están en cortocircuito?",o:["Para dar un camino cerrado a las corrientes inducidas y que se forme el campo del rotor","Para que el rotor gire a la velocidad síncrona","Para reducir las pérdidas del estator","Para conectar el rotor a la red"],e:"Sin camino cerrado, el voltaje inducido no produciría corriente, ni campo rotórico, ni par."},
+{t:"ind",q:"¿Por qué el motor de inducción nunca alcanza la velocidad síncrona?",o:["Porque a n_{s} no habría movimiento relativo, ni voltaje inducido, ni par","Porque el estator lo frena","Porque la frecuencia disminuye con la carga","Porque el rotor pesa demasiado"],e:"El par depende de la corriente inducida en el rotor, que exige movimiento relativo entre el campo y las barras."},
+{t:"ind",q:"¿Qué indica un deslizamiento s = 1?",o:["Que el rotor está detenido (condición de arranque)","Que el rotor gira a la velocidad síncrona","Que la máquina es generador","Que no hay corriente en el rotor"],e:"s = 1 es rotor detenido. s = 0 sería velocidad síncrona, s < 0 generador de inducción y s > 1 frenado por contracorriente."},
+{t:"ind",q:"Si el rotor es impulsado por encima de la velocidad síncrona (s < 0), la máquina trabaja como:",o:["Generador de inducción","Motor con freno","Motor síncrono","Transformador"],e:"Con s < 0 el par se invierte y la máquina entrega potencia eléctrica a la red."},
+{t:"ind",q:"Con el rotor girando, ¿cómo es el voltaje inducido en el rotor?",o:["E_{R} = s·E_{R0}","E_{R} = E_{R0}","E_{R} = E_{R0} / s","E_{R} = (1 − s)·E_{R0}"],e:"E_{R0} es el voltaje con el rotor bloqueado (máximo). Al girar, la velocidad relativa disminuye y el voltaje es proporcional al deslizamiento."},
+{t:"ind",q:"En la analogía con el transformador, ¿a qué corresponde el rotor del motor de inducción?",o:["Al secundario en cortocircuito","Al primario","Al núcleo","A la carga eléctrica"],e:"El estator es el primario y el rotor el secundario en cortocircuito. La carga mecánica se representa con R_{2}'(1 − s)/s."},
+{t:"ind",q:"¿Qué ventaja tiene el motor de rotor devanado al arrancar?",o:["Mayor par de arranque con menor corriente de arranque","No necesita mantenimiento","Es más barato y ligero","No tiene deslizamiento"],e:"La resistencia externa en el rotor reduce la corriente de arranque y aumenta el par. A cambio, requiere anillos y escobillas y cuesta más."},
+{t:"ind",q:"¿Cómo se invierte el sentido de giro de un motor trifásico de inducción?",o:["Intercambiando dos de las tres líneas","Cambiando la frecuencia","Invirtiendo las tres líneas","Aumentando el voltaje"],e:"Intercambiar dos fases invierte la secuencia de fases y, con ella, el sentido del campo giratorio."},
+{t:"ind",q:"¿Cuál NO es un método para variar la velocidad de un motor de inducción?",o:["Cambiar el calibre del alambre del estator","Variar la frecuencia","Cambiar el número de polos","Variar el deslizamiento"],e:"Como n = [120·f / P]·(1 − s), la velocidad se cambia con f, P o s."},
+{t:"ind",q:"En el arrancador de un motor asíncrono, ¿qué protege el relevador térmico?",o:["Contra sobrecargas prolongadas","Contra cortocircuitos","Contra falta de voltaje","Contra inversión de fases"],e:"Los fusibles o el termomagnético protegen contra cortocircuito. El relevador térmico abre cuando la corriente excede la nominal durante cierto tiempo."},
+
+/* ---------- SÍNCRONOS ---------- */
+{t:"sin",q:"¿Por qué a estas máquinas se les llama síncronas?",o:["Porque el rotor gira a la misma velocidad que el campo giratorio del estator","Porque tienen deslizamiento fijo","Porque usan corriente continua en el estator","Porque giran a velocidad variable"],e:"La velocidad es n_{s} = 120·f / P, sin deslizamiento: queda ligada a la frecuencia."},
+{t:"sin",q:"En el generador síncrono, ¿a qué campo corresponde el voltaje interno E_{A}?",o:["Al campo del rotor B_{R}","Al campo neto B_{net}","Al campo del estator B_{S}","Al campo residual"],e:"E_{A} ↔ B_{R}, V_{φ} ↔ B_{net} y jX_{S}I_{A} ↔ B_{S}. Por eso E_{A} = V_{φ} + jX_{S}I_{A} equivale a B_{R} = B_{net} + B_{S}."},
+{t:"sin",q:"¿Qué relación cumplen los campos en el generador síncrono?",o:["B_{R} = B_{net} + B_{S}","B_{net} = B_{R} + B_{S}","B_{S} = B_{R} + B_{net}","B_{R} = B_{net} − B_{S}"],e:"En el motor la relación se invierte: B_{net} = B_{R} + B_{S}."},
+{t:"sin",q:"¿Qué cambia en los campos cuando un generador síncrono pasa a operar como motor?",o:["B_{R} pasa a quedar atrás de B_{net}","B_{R} se vuelve cero","B_{net} gira en sentido contrario","B_{S} desaparece"],e:"En el generador B_{R} adelanta a B_{net} y el par frena al rotor. En el motor B_{R} se atrasa y el par tiene el sentido del giro."},
+{t:"sin",q:"¿Cómo se llama el efecto de polos deslizantes?",o:["Pérdida de sincronismo","Reacción de armadura","Deslizamiento de inducción","Sobreexcitación"],e:"Ocurre cuando el par de la carga supera el par máximo: el rotor ya no sigue al campo, el par pulsa, la corriente sube y el motor se detiene."},
+{t:"sin",q:"Al aumentar la carga de un motor síncrono, ¿qué sucede?",o:["Aumenta el ángulo de par δ y la velocidad sigue siendo síncrona","Disminuye la velocidad","Disminuye la corriente de armadura","Se reduce δ"],e:"El rotor se retrasa ligeramente, δ crece y el par inducido aumenta hasta igualar el de la carga."},
+{t:"sin",q:"Al aumentar la corriente de campo de un motor síncrono con carga constante:",o:["Aumenta E_{A} y la corriente se mueve de atrasada hacia adelantada","Disminuye E_{A}","Cambia la velocidad","Aumenta la potencia real entregada"],e:"La potencia real se mantiene (E_{A}·sen δ constante), δ disminuye y el factor de potencia pasa de atrasado a adelantado. Esto da las curvas en \"V\"."},
+{t:"sin",q:"Un motor síncrono sobreexcitado:",o:["Suministra potencia reactiva (corriente adelantada)","Consume potencia reactiva","Opera con factor de potencia siempre unitario","No produce par"],e:"Se comporta como capacitor. El subexcitado se comporta como inductor y consume reactivos."},
+{t:"sin",q:"¿Cuál es la ventaja de operar motores síncronos sobreexcitados en un sistema?",o:["Corrigen el factor de potencia y reducen corriente y pérdidas","Aumentan la velocidad","Eliminan la necesidad de excitación","Reducen la frecuencia"],e:"Compensan los reactivos de las cargas inductivas, y mejoran la regulación de voltaje."},
+{t:"sin",q:"¿Por qué un motor síncrono no arranca por sí solo?",o:["El par promedio es cero: los polos del rotor son atraídos y repelidos alternadamente","Porque no tiene estator","Porque necesita menos voltaje","Porque la frecuencia es muy baja"],e:"El campo del estator gira a n_{s} y el rotor está detenido, por lo que sólo vibra."},
+{t:"sin",q:"¿Cuál NO es un método básico para arrancar un motor síncrono?",o:["Aplicar CC al campo con el rotor detenido y el estator energizado","Reducir la frecuencia del estator","Usar un motor auxiliar","Usar devanados amortiguadores"],e:"Con el rotor detenido, aplicar el campo de CC no produce par promedio. Los tres métodos son frecuencia reducida, motor auxiliar y devanados amortiguadores."},
+{t:"sin",q:"En el arranque con devanados amortiguadores, ¿cuándo se aplica la excitación de CC?",o:["Cuando el rotor llega cerca de la velocidad síncrona","Antes de energizar el estator","Con el rotor detenido","Nunca se aplica"],e:"Arranca como motor de inducción con el campo desconectado y, cerca de n_{s}, se aplica la CC y el rotor entra en sincronismo."},
+
+/* ---------- MONOFÁSICOS ---------- */
+{t:"mono",q:"¿Qué campo produce un solo devanado monofásico?",o:["Un campo pulsante, equivalente a dos campos giratorios opuestos de la mitad de amplitud","Un campo giratorio","Un campo constante","Ningún campo"],e:"Por eso el par de arranque con un solo devanado es cero y se necesita un devanado auxiliar."},
+{t:"mono",q:"¿Para qué sirve el defasamiento entre las corrientes de los dos devanados?",o:["Para formar un campo giratorio y producir par de arranque","Para aumentar la frecuencia","Para reducir el voltaje","Para frenar el motor"],e:"Cuanto más cerca de 90° está el defasamiento, mayor es el par de arranque."},
+{t:"mono",q:"En el motor de fase partida estándar, ¿cuándo abre el interruptor centrífugo?",o:["Al llegar a cerca del 75–80 % de la velocidad síncrona","Al arrancar","Al apagar el motor","A velocidad cero"],e:"Desconecta el devanado auxiliar y el motor sigue como motor de inducción monofásico."},
+{t:"mono",q:"¿Cómo es el devanado auxiliar de un motor de fase partida?",o:["Alta resistencia y baja reactancia","Baja resistencia y alta reactancia","Sin resistencia","Igual que el principal"],e:"Es de alambre delgado y pocas espiras. El de trabajo es de alambre grueso, con baja R y alta X. La diferencia de R/X da el defasamiento (≈ 30°)."},
+{t:"mono",q:"¿Qué logra el capacitor de arranque en serie con el devanado auxiliar?",o:["Adelantar la corriente auxiliar y acercar el defasamiento a 90°, con mucho más par","Aumentar la velocidad final","Eliminar el devanado principal","Convertir el motor en síncrono"],e:"Se desconecta con el interruptor centrífugo junto con el auxiliar."},
+{t:"mono",q:"¿Qué característica tiene el motor con capacitor permanente?",o:["No lleva interruptor centrífugo","Tiene el mayor par de arranque de todos","Sólo funciona con CD","Usa un capacitor electrolítico de gran capacidad"],e:"El auxiliar con su capacitor queda conectado siempre: mejor factor de potencia y par uniforme, pero menor par de arranque."},
+{t:"mono",q:"¿Cómo se invierte el giro de un motor monofásico de fase partida?",o:["Intercambiando las conexiones de uno solo de los dos devanados","Intercambiando los dos devanados a la vez","Cambiando la frecuencia","Invirtiendo la línea completa"],e:"Si se invierten ambos devanados, o la línea, el sentido no cambia. Debe hacerse con el motor detenido."},
+{t:"mono",q:"En el motor de polos sombreados, ¿qué produce el arranque?",o:["Una espira en cortocircuito que retrasa el flujo de parte del polo","Un capacitor","Un colector con escobillas","Un interruptor centrífugo"],e:"El campo se desplaza de la parte no sombreada a la sombreada. El par de arranque es pequeño y el sentido de giro es fijo."},
+{t:"mono",q:"¿Cómo arranca el motor de repulsión?",o:["Con escobillas cortocircuitadas entre sí y con su eje desplazado respecto al campo del estator","Con un capacitor electrolítico","Con una espira de sombra","Con CC en el estator"],e:"Produce un par de arranque elevado. Al llegar a ≈ 75 % de n_{s}, un mecanismo centrífugo cortocircuita el colector y trabaja como motor de inducción."},
+{t:"mono",q:"¿Cómo se invierte el giro del motor de repulsión?",o:["Desplazando el porta-escobillas al otro lado de la línea neutra","Cambiando la frecuencia","Quitando el capacitor","Invirtiendo la línea"],e:"Con ese desplazamiento se invierte el sentido del par."},
+{t:"mono",q:"¿Por qué se llama \"universal\" al motor universal?",o:["Porque funciona con CA o con CD","Porque funciona a cualquier frecuencia sin cambios","Porque no tiene escobillas","Porque se usa en todo el mundo"],e:"El campo está en serie con la armadura: al invertirse la polaridad, cambian a la vez la corriente y el flujo, y el par conserva su sentido (par ∝ I²)."},
+{t:"mono",q:"¿Cómo varía la velocidad del motor universal con la carga?",o:["Baja mucho al aumentar la carga y se embala sin carga","Se mantiene constante","Sube al aumentar la carga","Es igual que en un motor síncrono"],e:"Sin saturación, la velocidad varía como 1/√τ. Un motor sin carga puede dañarse."},
+{t:"mono",q:"¿Por qué el motor universal no tiene deslizamiento?",o:["Porque no es de inducción: la armadura recibe corriente por el colector","Porque gira a velocidad síncrona","Porque no tiene rotor","Porque funciona sólo con CD"],e:"No existe una velocidad síncrona de referencia, por lo que el concepto (n_{s} − n)/n_{s} no aplica."},
+{t:"mono",q:"¿Cómo se controla la velocidad de un motor universal?",o:["Variando el voltaje aplicado (reóstato, triac, autotransformador)","Cambiando el número de polos","Cambiando el capacitor","Con un interruptor centrífugo"],e:"También se puede poner un resistor en paralelo con el campo, o usar tomas en el devanado de campo."},
+{t:"mono",q:"¿Cuál es la ventaja del motor monofásico de doble capacitor?",o:["Combina alto par de arranque con buen desempeño en marcha","Funciona sin devanado principal","Tiene menor eficiencia pero es silencioso","No necesita ningún capacitor en marcha"],e:"Capacitor de arranque: electrolítico, de gran capacidad y uso intermitente. Capacitor de trabajo: de papel/aceite, de menor capacidad y servicio continuo."},
+{t:"mono",q:"¿Cómo se invierte el giro del motor universal?",o:["Intercambiando las conexiones de la armadura respecto al campo (sólo uno de los dos)","Invirtiendo la línea de alimentación","Cambiando la frecuencia","No se puede invertir"],e:"Si se invierten ambos, o la línea, el sentido no cambia. En el motor serie de CD se hace permutando las terminales de los portaescobillas."},
+
+/* ---------- SISTEMA ELÉCTRICO ---------- */
+{t:"avion",q:"¿Qué CA se usa normalmente en los aviones?",o:["Trifásica de 115/200 V a 400 Hz","Monofásica de 220 V a 60 Hz","Trifásica de 440 V a 50 Hz","Monofásica de 12 V a 400 Hz"],e:"También se obtienen 115 V monofásicos y 26 V CA para instrumentos."},
+{t:"avion",q:"¿Qué tensión de CC es la más común en los aviones?",o:["28 V","110 V","5 V","380 V"],e:"En aviones pequeños también se usan 12 o 24 V."},
+{t:"avion",q:"¿Cuál es la característica principal del sistema con generadores aislados?",o:["Cada generador alimenta sólo su propia barra y nunca se ponen en paralelo","Todos los generadores trabajan en paralelo","Sólo hay un generador","Los generadores se sincronizan siempre"],e:"No requiere sincronizar fase ni frecuencia entre generadores, y una falla no se propaga."},
+{t:"avion",q:"¿Qué es el APU?",o:["Una pequeña turbina de gas que mueve un generador y da aire a presión","Un tipo de batería","Un transformador rectificador","Un panel de control de barras"],e:"Da energía eléctrica y aire acondicionado en tierra, ayuda a arrancar los motores y puede respaldar a los generadores."},
+{t:"avion",q:"¿Qué hace un inversor en el avión?",o:["Convierte CC (de la batería) en CA","Convierte CA en CC","Reduce 115 V a 28 V CA","Regula la frecuencia"],e:"Alimenta equipos de CA esenciales cuando faltan los generadores. En el diagrama, alimenta la barra de CA de emergencia."},
+{t:"avion",q:"¿Qué es un transformador rectificador (TRU)?",o:["Un transformador trifásico más un puente rectificador de diodos que da 28 V CC","Un generador de imán permanente","Un inversor rotativo","Un autotransformador de 115/28 V CA"],e:"Obtiene 28 V CC de la CA de los generadores para las barras de CC y la carga de baterías."},
+{t:"avion",q:"¿Para qué sirve el autotransformador 115/28 V?",o:["Para formar una barra de 28 V CA para equipos de bajo voltaje","Para rectificar a CC","Para arrancar el APU","Para cargar la batería"],e:"Tiene un solo devanado con derivación: es más ligero que uno de dos devanados, aunque no aísla primario y secundario."},
+{t:"avion",q:"¿Por qué el relé de cruce debe permanecer abierto en operación normal?",o:["Para no conectar en paralelo generadores no sincronizados","Para ahorrar combustible","Para cargar la batería","Para que el APU arranque"],e:"Cerrado, circularían corrientes entre los generadores (distinto voltaje, frecuencia, fase o secuencia) y se propagaría una falla. Sólo se cierra cuando falla un generador."},
+{t:"avion",q:"¿Cuál NO es una condición para conectar generadores de CA en paralelo?",o:["Que los dos sean accionados por el mismo motor","Igual voltaje de línea","Misma secuencia de fases","Mismo ángulo de fase"],e:"Además, la frecuencia del generador que entra debe ser un poco mayor que la del sistema."},
+{t:"avion",q:"¿Cuáles son funciones del panel de control del generador (GCU)?",o:["Regular el voltaje, proteger y conectar o desconectar el generador de la barra","Sólo encender luces","Cargar las baterías","Convertir CA en CC"],e:"Protege contra sobre/bajo voltaje, sobre/subfrecuencia, sobrecorriente y fallas del alimentador, controla la excitación e indica fallas en cabina."},
+{t:"avion",q:"En el generador sin escobillas, ¿qué etapa da la excitación inicial y alimenta al regulador?",o:["El generador de imán permanente (PMG)","El generador principal","El inversor","El CSD"],e:"Las etapas son PMG, excitador de CA con puente de seis diodos giratorio y generador principal, cuya salida sale del estator fijo."},
+{t:"avion",q:"¿Qué es el carro de tierra?",o:["Un equipo externo que da energía eléctrica a la aeronave en tierra","Una batería de emergencia","Un tipo de APU interno","Un relé de cruce"],e:"Se conecta por los relés de potencia externa y permite pruebas, mantenimiento y arranque sin gastar combustible ni batería."},
+{t:"avion",q:"¿De qué están hechas típicamente las baterías de níquel–cadmio de 24 V?",o:["De unas 20 celdas de 1.2 V","De 2 celdas de 12 V","De 4 celdas de 6 V","De 10 celdas de 5 V"],e:"20 × 1.2 V = 24 V nominales. También se usan baterías de plomo–ácido (celdas de 2 V) y de iones de litio."},
+{t:"avion",q:"¿Cómo se carga la batería?",o:["A voltaje constante, con corriente que disminuye conforme se carga","A corriente constante siempre","Sólo en tierra con el motor apagado","Con CA directamente"],e:"Una barra de 28 V CC o un cargador mantienen un voltaje algo mayor que el de la batería. En níquel–cadmio se vigila la temperatura."},
+{t:"avion",q:"En el diagrama del sistema, ¿qué ocurre al poner EMER POWER en ON?",o:["La batería alimenta la barra de CC de emergencia y el inversor alimenta la de CA de emergencia","Se cierra el relé de cruce de CA","Arranca el APU","Se desconectan las baterías"],e:"Los relés de emergencia se abren, las barras de emergencia se separan del sistema principal y sólo se alimentan las cargas esenciales."}
+];
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+function fmt(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/_\{([^}]*)\}/g,"<sub>$1</sub>");}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+let deck=[], idx=0, score=0, missed=[], answered=false, current="";
+
+function show(which){["home","quiz","result"].forEach(k=>{$(k).hidden=(k!==which);});window.scrollTo(0,0);}
+
+function renderHome(){
+  const count = id => Q.filter(q=>q.t===id).length;
+  let h = '<h1>Quiz de repaso: motores y sistema eléctrico en aeronaves</h1>' +
+          '<p class="sub">Elige un tema y respóndelo las veces que quieras. En cada intento cambia el orden de las preguntas y de las opciones.</p><div class="grid">';
+  TOPICS.forEach(t=>{
+    h += '<button class="topic" data-id="'+t.id+'"><div><b>'+fmt(t.name)+'</b><span class="d">'+fmt(t.d)+'</span></div><span class="badge">'+count(t.id)+' preguntas</span></button>';
+  });
+  h += '<button class="topic mix" data-id="all"><div><b>Todo mezclado</b><span class="d">Todas las preguntas de los cuatro temas</span></div><span class="badge">'+Q.length+' preguntas</span></button></div>' +
+       '<p class="foot">Basado en las respuestas finales del cuestionario. Las gráficas par–velocidad del Word son esquemáticas; aquí sólo se pregunta lo que está en el texto.</p>';
+  $("home").innerHTML = h;
+  $("home").querySelectorAll(".topic").forEach(b=>b.addEventListener("click",()=>start(b.dataset.id)));
+}
+
+function start(id, onlyList){
+  current = id;
+  let base = onlyList || (id==="all" ? Q : Q.filter(q=>q.t===id));
+  deck = shuffle(base).map(q=>{
+    const opts = shuffle(q.o.map((text,i)=>({text,ok:i===0})));
+    return {q:q.q, e:q.e, opts, correct:q};
+  });
+  idx=0; score=0; missed=[];
+  show("quiz"); renderQ();
+}
+
+function renderQ(){
+  answered=false;
+  const d=deck[idx];
+  const letters=["A","B","C","D"];
+  let h='<div class="top"><span>Pregunta '+(idx+1)+' de '+deck.length+'</span><button class="link" id="exit">Salir</button></div>' +
+        '<div class="bar"><i style="width:'+(idx/deck.length*100)+'%"></i></div>' +
+        '<div class="qcard"><p class="qtext">'+fmt(d.q)+'</p><div class="opts">';
+  d.opts.forEach((o,i)=>{h+='<button class="opt" data-i="'+i+'"><span class="k">'+letters[i]+'</span><span>'+fmt(o.text)+'</span></button>';});
+  h+='</div><div id="fb"></div></div><div class="row" id="nxt"></div>';
+  $("quiz").innerHTML=h;
+  $("exit").addEventListener("click",()=>{show("home");});
+  $("quiz").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.i)));
+}
+
+function answer(i){
+  if(answered) return; answered=true;
+  const d=deck[idx];
+  const btns=[...$("quiz").querySelectorAll(".opt")];
+  btns.forEach((b,k)=>{b.disabled=true; if(d.opts[k].ok) b.classList.add("ok");});
+  const good=d.opts[i].ok;
+  if(good){score++;} else {btns[i].classList.add("bad"); missed.push(d);}
+  $("fb").innerHTML='<div class="fb '+(good?'ok':'bad')+'"><b>'+(good?'¡Correcto!':'No es esa.')+'</b>'+fmt(d.e)+'</div>';
+  const last = idx===deck.length-1;
+  $("nxt").innerHTML='<button class="btn" id="next">'+(last?'Ver resultado':'Siguiente')+'</button>';
+  $("next").addEventListener("click",next);
+  $("next").focus({preventScroll:false});
+}
+
+function next(){
+  if(idx<deck.length-1){idx++;renderQ();window.scrollTo(0,0);} else {finish();}
+}
+
+function finish(){
+  const n=deck.length, pct=Math.round(score/n*100);
+  const msg = pct===100?"¡Perfecto! Repítelo para fijarlo.":pct>=80?"Muy bien, ya casi.":pct>=60?"Vas bien; repasa las falladas.":"Repite el quiz, la repetición es lo que funciona.";
+  let h='<div class="score"><div class="n">'+score+' / '+n+'</div><p>'+pct+' % · '+msg+'</p></div><div class="row">';
+  if(missed.length) h+='<button class="btn" id="again-missed">Repetir sólo las falladas ('+missed.length+')</button>';
+  h+='<button class="btn alt" id="again">Repetir este quiz</button><button class="btn alt" id="home-btn">Volver al inicio</button></div>';
+  if(missed.length){
+    h+='<h2>Las que fallaste</h2>';
+    missed.forEach(d=>{
+      const right=d.opts.find(o=>o.ok).text;
+      h+='<div class="miss"><div class="q">'+fmt(d.q)+'</div><div class="a">Correcta: '+fmt(right)+'</div><div>'+fmt(d.e)+'</div></div>';
+    });
+  }
+  $("result").innerHTML=h;
+  if($("again-missed")) $("again-missed").addEventListener("click",()=>start(current, missed.map(d=>d.correct)));
+  $("again").addEventListener("click",()=>start(current));
+  $("home-btn").addEventListener("click",()=>show("home"));
+  show("result");
+}
+
+document.addEventListener("keydown",e=>{
+  if($("quiz").hidden) return;
+  const k=e.key.toLowerCase();
+  if(!answered){
+    const m={"1":0,"2":1,"3":2,"4":3,"a":0,"b":1,"c":2,"d":3}[k];
+    if(m!==undefined && deck[idx] && m<deck[idx].opts.length) answer(m);
+  } else if(k==="arrowright"){ if($("next")) next(); }
+});
+
+renderHome();
+show("home");
+</script>
+</body>
+</html>
